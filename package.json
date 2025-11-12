@@ -8,7 +8,7 @@
     "publish": "tpro-app publish"
   },
   "dependencies": {
-    "@tesseractpro/tpro-app-sdk": "^0.5.3",
+    "@tesseractpro/tpro-app-sdk": "^0.8.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },

@@ -1,4 +1,4 @@
-import { defineApp } from '@tesseractpro/tpro-app-sdk'
+import { defineApp, components, useStorageState } from '@tesseractpro/tpro-app-sdk'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 
 // Square of Nine mathematical functions - Proper Gann implementation
@@ -168,7 +168,7 @@ function SquareOfNineVisualizer({ currentPrice, centerValue, rings, context, hov
   }, [gridSize])
 
   return (
-    <div className="w-full h-full flex items-center justify-center relative" style={{ backgroundColor: 'var(--tpro-app-background)' }}>
+    <div className="w-full h-full flex items-center justify-center relative">
       {/* Hover info - fixed position at top */}
       {hoveredCell && (
         <div className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded flex items-center gap-4" style={{ backgroundColor: 'var(--tpro-app-surface)', border: '1px solid var(--tpro-app-border)' }}>
@@ -179,7 +179,7 @@ function SquareOfNineVisualizer({ currentPrice, centerValue, rings, context, hov
       )}
 
       {/* Main grid visualization */}
-      <div className="w-full h-full flex flex-col overflow-auto p-4">
+      <div className="w-full h-full flex flex-col overflow-auto pl-2">
         <div className="flex items-center justify-center flex-1 w-full">
         <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(20px, 30px))` }}>
           {squareGrid.map((row, rowIndex) =>
@@ -290,6 +290,12 @@ function SquareOfNineVisualizer({ currentPrice, centerValue, rings, context, hov
 function App({ context }) {
   const [currentPrice, setCurrentPrice] = useState(0)
   const [centerValue, setCenterValue] = useState(0)
+
+  const [drawSr, setDrawSr] = useStorageState<boolean>(context, {
+    key: `draw-support-resistance_${context.market.symbol}`,
+    defaultValue: true
+  });
+
   const [rings, setRings] = useState(5)
   const [isPicking, setIsPicking] = useState(false)
   const initializedRef = useRef(false)
@@ -334,6 +340,8 @@ function App({ context }) {
 
   // Draw support/resistance lines on chart - use useCallback to avoid re-registering
   const handleChartRedraw = useCallback(({ width, height }) => {
+    if (!drawSr) return;
+
     // Calculate support/resistance levels using refs
     const price = currentPriceRef.current
     const center = centerValueRef.current
@@ -446,7 +454,7 @@ function App({ context }) {
         )
       }
     }
-  }, [context])
+  }, [context, drawSr])
 
   // Register the draw callback once
   useEffect(() => {
@@ -480,25 +488,24 @@ function App({ context }) {
   }
 
   return (
-    <div className="w-full h-full bg-slate-950 overflow-auto flex flex-col">
+    <div className="w-full h-full dark:bg-gray-950 overflow-auto flex flex-col">
       {/* Controls toolbar */}
-      <div className="flex items-center gap-2 p-2" style={{ backgroundColor: 'var(--tpro-app-surface)', borderBottom: '1px solid var(--tpro-app-border)' }}>
-        <button
-          onClick={handlePickCenter}
+      <div className="flex items-center gap-2 p-2">
+        <components.ui.Button
+          size={'xs'}
           disabled={isPicking}
-          className="px-3 py-1 rounded text-sm font-medium"
-          style={{
-            backgroundColor: isPicking ? 'var(--tpro-app-border)' : 'var(--tpro-app-accent)',
-            color: '#ffffff',
-            cursor: isPicking ? 'not-allowed' : 'pointer',
-            opacity: isPicking ? 0.5 : 1,
-          }}
-        >
-          {isPicking ? 'Picking...' : 'Pick Center Point'}
-        </button>
-        <span className="text-sm" style={{ color: 'var(--tpro-app-text-secondary)' }}>
-          Center: {centerValue.toFixed(0)}
-        </span>
+          onClick={handlePickCenter}
+          variant="outline" className="flex gap-2">
+          <components.icons.Target size={10} />
+          {isPicking ? 'Picking...' : 'Set price'}
+        </components.ui.Button>
+        <div className='flex gap-2 text-xs'>
+          <components.ui.Checkbox
+          checked={drawSr}
+          onCheckedChange={(c: boolean) => setDrawSr(c)} />
+          Draw S/R
+        </div>
+
       </div>
 
       {/* Main visualizer */}
